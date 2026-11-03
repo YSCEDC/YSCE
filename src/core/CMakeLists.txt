@@ -34,6 +34,7 @@ fsnetwork.cpp
 fsparticle.cpp
 fspersona.cpp
 fsphysics.cpp
+fsrender.cpp
 fsrunloop.cpp
 fssiminfo.cpp
 fssimulation.cpp
@@ -55,6 +56,7 @@ fsparticle.h
 fspersona.h
 fsphysics.h
 fsprintf.h
+fsrender.h
 fsrunloop.h
 fssiminfo.h
 fssimulation.h

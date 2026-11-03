@@ -245,9 +245,12 @@ FsSimulation::FsSimulation(FsWorld *w) : airplaneList(FsAirplaneAllocator),groun
 	centerJoystick=NULL;
 
 	fogColor.SetDoubleRGB(0.6,0.6,0.6);
+	weather->SetFogColor(fogColor);
 	gndColor.SetIntRGB(0,0,160);
 	gndSpecular=YSFALSE;
 	skyColor.SetIntRGB(0,128,192);
+	groundSky->gndCol = gndColor;
+	groundSky->skyCol = skyColor;
 }
 
 FsSimulation::~FsSimulation()
@@ -481,6 +484,11 @@ std::shared_ptr <class FsSimExtensionBase> FsSimulation::FindExtension(const YsS
 		}
 	}
 	return nullptr;
+}
+
+YsArray <std::shared_ptr <FsSimExtensionBase>> FsSimulation::GetExtensionList(void)
+{
+	return addOnList;
 }
 
 YSRESULT FsSimulation::CacheTerrainPosition()
@@ -1145,6 +1153,8 @@ FsField *FsSimulation::SetField(FsField &fld,const YsVec3 &pos,const YsAtt3 &att
 		this->gndColor.SetIntRGB(0,0,160);
 		this->skyColor.SetIntRGB(0,128,192);
 	}
+	this->groundSky->gndCol = gndColor;
+	this->groundSky->skyCol = skyColor;
 	this->gndSpecular=fld.GetFieldPtr()->GetSpecular();
 
 
@@ -1185,14 +1195,17 @@ FsField *FsSimulation::SetField(FsField &fld,const YsVec3 &pos,const YsAtt3 &att
 void FsSimulation::SetFogColor(YsColor col)
 {
 	fogColor=col;
+	weather->SetFogColor(fogColor);
 }
 void FsSimulation::SetSkyColor(YsColor col)
 {
 	skyColor=col;
+	groundSky->skyCol = skyColor;
 }
 void FsSimulation::SetGroundColor(YsColor col)
 {
 	gndColor=col;
+	groundSky->gndCol = gndColor;
 }
 
 YSRESULT FsSimulation::CheckStartPositionIsAvailable(int /*fieldId*/,const char stpIdName[])
@@ -1285,6 +1298,7 @@ void FsSimulation::EnforceEnvironment(void)
 		YsScenery::lightPointSizePix=4;
 		break;
 	}
+	weather->SetFogColor(fogColor);
 }
 
 FSENVIRONMENT FsSimulation::GetEnvironment(void) const
@@ -3380,6 +3394,13 @@ void FsSimulation::AddTimedMessage(const char str[])
 void FsSimulation::AddEvent(const class FsSimulationEvent &evt)
 {
 	simEvent->AddEvent(currentTime,evt);
+}
+
+void FsSimulation::GetMessages(char* replaySpeed, int escPressed, FsTimedMessage* messages)
+{
+	replaySpeed = systemMessage;
+	escPressed = escKeyCount;
+	messages = timedMessage;
 }
 
 void FsSimulation::SimMove(const double &dt)
@@ -5770,6 +5791,11 @@ void FsSimulation::SimProcessLoadingDialog(YSBOOL lb,YSBOOL mb,YSBOOL rb,int mx,
 void FsSimulation::SimProcessSubMenu(int rawKey)
 {
 	subMenu.ProcessSubMenu(this,*cfgPtr,rawKey);
+}
+
+FsSubMenu* FsSimulation::GetSubMenu(void)
+{
+	return &subMenu;
 }
 
 void FsSimulation::SimProcessButtonFunction(FSBUTTONFUNCTION fnc,FSUSERCONTROL userControl)
@@ -11893,6 +11919,21 @@ FsWeather &FsSimulation::GetWeather(void)
 	return *weather;
 }
 
+FsSolidClouds* FsSimulation::GetSolidClouds(void)
+{
+	return solidCloud;
+}
+
+FsClouds* FsSimulation::GetFlatClouds(void)
+{
+	return cloud;
+}
+
+FsGroundSky* FsSimulation::GetGroundSky(void)
+{
+	return groundSky;
+}
+
 void FsSimulation::ConstrainRunwayVectorFromRunwayRect(YsVec3 &rwVec,const YsVec3 &tdPos) const
 {
 	YsArray <const YsSceneryRectRegion *,16> rgnLst;
@@ -12046,6 +12087,16 @@ YSBOOL FsSimulation::IsWeaponShotBy(int weaponId,FsAirplane *air) const
 	{
 		return YSFALSE;
 	}
+}
+
+FsExplosionHolder& FsSimulation::GetExplosionStore(void)
+{
+	return explosionHolder;
+}
+
+FsParticleStore& FsSimulation::GetParticleStore(void)
+{
+	return particleStore;
 }
 
 YSBOOL FsSimulation::IsPlayerAirplane(const FsAirplane *air) const
@@ -12650,6 +12701,21 @@ unsigned int FsSimulation::GetInstrumentDrawSwitch(const FsViewPort &viewPort) c
 		}
 	}
 	return sw;
+}
+
+void FsSimulation::GetInstrumentData(FsCockpitIndicationSet& instOut)
+{
+	SimMakeUpCockpitIndicationSet(instOut);
+}
+
+FsHeadUpDisplay* FsSimulation::Get2dHud(void)
+{
+	return hud;
+}
+
+FsHud2* FsSimulation::Get3dHud(void)
+{
+	return hud2;
 }
 
 void FsSimulation::SetNetServer(class FsSocketServer *svr)

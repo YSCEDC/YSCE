@@ -11,6 +11,7 @@
 #include "fsworld.h"
 #include "fscmdparaminfo.h"
 #include "fssimulation.h"
+#include "fsrender.h"
 
 ////////////////////////////////////////////////////////////
 
@@ -45,6 +46,7 @@ public:
 };
 
 ////////////////////////////////////////////////////////////
+class FsRender;
 
 class FsRunLoop
 {
@@ -101,6 +103,7 @@ private:
 		unsigned int runModeCounter;
 	};
 
+	FsRender* render;
 	FsCommandParameter fscp;
 
 	int initializationCounter;
@@ -215,8 +218,10 @@ private:
 	void AfterDemoAction(void);
 
 public:
-	void ChangeRunMode(RUNMODE runMode);
 	void ChangeSimulationState(FsSimulation::FSSIMULATIONSTATE simState);
+	FsSimulation::FSSIMULATIONSTATE GetSimulationState(void);
+	void ChangeRunMode(RUNMODE runMode);
+	RUNMODE GetRunMode(void);
 	void PushRunMode(void);
 	void PopRunMode(void);
 

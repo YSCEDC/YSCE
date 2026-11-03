@@ -409,6 +409,7 @@ void FsRunLoop::RealInitialize(void)
 	clientModeRunLoop=NULL;
 	serverModeRunLoop=NULL;
 
+	render = new FsRender;
 }
 
 FsRunLoop::~FsRunLoop()
@@ -1343,21 +1344,31 @@ void FsRunLoop::AfterDemoAction(void)
 	}
 }
 
+void FsRunLoop::ChangeSimulationState(FsSimulation::FSSIMULATIONSTATE simState)
+{
+	this->simState=simState;
+}
+
+FsSimulation::FSSIMULATIONSTATE FsRunLoop::GetSimulationState(void)
+{
+	return this->simState;
+}
+
 void FsRunLoop::ChangeRunMode(RUNMODE runMode)
 {
 	FsDisableIME();  // Just in case.
 
-	if(0==runModeStack.GetN())
+	if (0 == runModeStack.GetN())
 	{
 		runModeStack.Increment();
 	}
 
-	runModeStack.Last().runMode=runMode;
-	runModeStack.Last().runModeCounter=0;
+	runModeStack.Last().runMode = runMode;
+	runModeStack.Last().runModeCounter = 0;
 
 	// Actually wait until all buttons, keys are clear.
 	FsPollDevice();
-	while(FsInkey()!=FSKEY_NULL)
+	while (FsInkey() != FSKEY_NULL)
 	{
 		FsPollDevice();
 	}
@@ -1371,9 +1382,13 @@ void FsRunLoop::ChangeRunMode(RUNMODE runMode)
 	}
 }
 
-void FsRunLoop::ChangeSimulationState(FsSimulation::FSSIMULATIONSTATE simState)
+FsRunLoop::RUNMODE FsRunLoop::GetRunMode(void)
 {
-	this->simState=simState;
+	if (runModeStack.GetN() != 0)
+	{
+		return runModeStack.Last().runMode;
+	}
+	return YSRUNMODE_NONE;
 }
 
 void FsRunLoop::PushRunMode(void)
@@ -2289,7 +2304,8 @@ void FsRunLoop::DrawInSimulationMode(void)
 	YSBOOL showTimer=YSFALSE;
 	YSBOOL showTimeMarker=YSFALSE;
 
-	switch(runModeStack.GetEnd().runMode)
+	render->RenderFrame(this);
+	/*switch(runModeStack.GetEnd().runMode)
 	{
 	default:
 		break;
@@ -2323,7 +2339,7 @@ void FsRunLoop::DrawInSimulationMode(void)
 			world->DrawInServerMode(*serverModeRunLoop);
 		}
 		break;
-	}
+	}*/
 }
 
 void FsRunLoop::EndSimulationMode(void)

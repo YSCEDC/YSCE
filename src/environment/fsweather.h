@@ -25,6 +25,7 @@ protected:
 	YsVec3 wind;
 	YSBOOL fog;
 	double fogVisibility;
+	YsColor fogCol;
 
 	YsVec3 transWind;
 	double transFogVisibility;
@@ -48,6 +49,8 @@ public:
 	void SetFog(YSBOOL f);
 	void SetTransFog(YSBOOL f);
 	YSBOOL GetFog(void) const;
+	void SetFogColor(YsColor col);
+	YsColor GetFogColor(void);
 
 	void SetCloudLayer(YSSIZE_T nLayer,const FsWeatherCloudLayer layer[]);
 	void AddCloudLayer(const FsWeatherCloudLayer &layer);

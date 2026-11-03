@@ -146,6 +146,16 @@ YSBOOL FsWeather::GetFog(void) const
 	return fog;
 }
 
+void FsWeather::SetFogColor(YsColor col)
+{
+	fogCol = col;
+}
+
+YsColor FsWeather::GetFogColor(void)
+{
+	return fogCol;
+}
+
 void FsWeather::SetCloudLayer(YSSIZE_T nLayer,const FsWeatherCloudLayer layer[])
 {
 	cloudLayer.Set(nLayer,layer);

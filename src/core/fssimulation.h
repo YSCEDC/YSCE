@@ -338,6 +338,7 @@ public:
 	FsCamera* GetCamera(void);
 	void RegisterExtension(std::shared_ptr <FsSimExtensionBase> addOnPtr);
 	std::shared_ptr <class FsSimExtensionBase> FindExtension(const YsString &str) const;
+	YsArray <std::shared_ptr <FsSimExtensionBase>> FsSimulation::GetExtensionList(void);
 
 	double highestTerrainHeight;
 	YsArray <YsSceneryItem*> terrainList;
@@ -539,7 +540,7 @@ public:
 	void AddTimedMessageWithNoLog(const char str[]) const;
 	void AddTimedMessage(const char str[]);
 	void AddEvent(const class FsSimulationEvent &evt);
-
+	void GetMessages(char* replaySpeed, int escPressed, FsTimedMessage* messages);
 
 	const double &GetClock(void);
 	FsAirplane *GetPlayerAirplane(void);
@@ -668,6 +669,9 @@ public:
 
 	const class FsWeather &GetWeather(void) const;
 	class FsWeather &GetWeather(void);
+	FsSolidClouds* GetSolidClouds(void);
+	FsClouds* GetFlatClouds(void);
+	FsGroundSky* GetGroundSky(void);
 
 	template <const int N>
 	inline const FsGround *FindIlsBestForWindFromCandidateArray(const YsArray <const FsGround *,N> &ilsArray) const;
@@ -711,6 +715,9 @@ public:
 	YSBOOL IsWeaponGuidedToTarget(int weaponId) const;
 	YSBOOL IsWeaponShotBy(int weaponId,FsAirplane *air) const;
 
+	FsExplosionHolder& GetExplosionStore(void);
+	FsParticleStore& GetParticleStore(void);
+
 	YSBOOL IsPlayerAirplane(const FsAirplane *air) const;
 
 	YSBOOL IsOnRunway(const YsVec3 &pos) const;
@@ -740,6 +747,9 @@ public:
 	YSBOOL NeedToDrawInstrument(const FsViewPort &viewPort) const;
 	YSBOOL NeedToDrawGameInfo(const FsViewPort &viewPort) const;
 	unsigned int GetInstrumentDrawSwitch(const FsViewPort &viewPort) const;
+	void GetInstrumentData(FsCockpitIndicationSet& instOut);
+	FsHeadUpDisplay* Get2dHud(void);
+	FsHud2* Get3dHud(void);
 
 protected:
 	YsArray <ViewModeAndIndexAndPosition> MakeAvailableILSView(void) const;
@@ -803,6 +813,7 @@ protected:
 	void SimProcessLoadingDialog(YSBOOL lb,YSBOOL mb,YSBOOL rb,int mx,int my);
 	void SimProcessSubMenu(int rawKey);
 public:
+	FsSubMenu* GetSubMenu(void);
 	void SimProcessButtonFunction(FSBUTTONFUNCTION fnc,FSUSERCONTROL userControl);
 
 	YSBOOL CheckNoExtAirView(void) const;

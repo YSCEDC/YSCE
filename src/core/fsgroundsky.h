@@ -20,6 +20,9 @@ public:
 	FsGroundSky();
 	~FsGroundSky();
 
+	YsColor skyCol;
+	YsColor gndCol;
+
 	void DrawGradation
 	    (const YsVec3 &pos,const YsAtt3 &att,const YsColor &gnd,const YsColor &sky,const YsColor &horizon,
 	     const double &farZ,YSBOOL specular);
