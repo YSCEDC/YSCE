@@ -917,20 +917,15 @@ YSRESULT FsGroundProperty::LoadProperty(const wchar_t fn[],YsWString &aircraftCa
 		char dat[256];
 		while(fgets(dat,256,fp)!=NULL)
 		{
-			char datCaps[256];
-			strncpy(datCaps, dat, 8);
-			YsCapitalize(datCaps);
-
-			if (strncmp(datCaps, "WPNSHAPE", 8) == 0 || strncmp(datCaps, "CARRIER", 7))  //Protect included filepaths from capitalization 20250904
+			// Capitalize the keyword (first word) only. Arguments keep their case:
+			// file paths (CARRIER, WPNSHAPE, INSTPANL, ...) must still match on
+			// case-sensitive file systems (macOS case-sensitive APFS, Linux).
+			for(int c=0; c<255 && dat[c]!=0 && dat[c]!=' ' && dat[c]!='	'; c++)
 			{
-				for (int c = 0; c < 8; c++)
+				if('a'<=dat[c] && dat[c]<='z')
 				{
-					dat[c] = datCaps[c];
+					dat[c]=dat[c]-'a'+'A';
 				}
-			}
-			else
-			{
-				YsCapitalize(dat); //Stop throwing errors if argument case isn't capitals
 			}
 
 			if(strncmp(dat,"CARRIER",7)==0)
