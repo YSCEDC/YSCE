@@ -106,6 +106,20 @@ YSBOOL FsIsPointSpriteAvailable(void)
 	return YSTRUE;
 }
 
+YSBOOL FsIsFixedFunction2DAvailable(void)
+{
+	return YSFALSE;
+}
+
+YSRESULT FsCopyWindowRectToTexture(unsigned int &,int,int,int,int)
+{
+	return YSERR;
+}
+
+void FsDrawTextureInWindowRect(unsigned int,int,int,int,int)
+{
+}
+
 
 #ifdef WIN32
 static LARGE_INTEGER frmClock1,frmClock2;
