@@ -1,11 +1,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef __APPLE__
-#include <GL/gl.h>
-#else
-#include <OpenGL/gl.h>
-#endif
 #include "fslivemap.h"
 #include "fssimulation.h"
 #include "graphics/common/fsopengl.h"
@@ -278,7 +273,7 @@ static void DrawTerrainRecursive(const YsScenery *scn, const YsMatrix4x4 &parent
 
 void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, double range) const
 {
-	static GLuint cacheTexId = 0;
+	static unsigned int cacheTexId = 0;
 	static double cachedPx = 0, cachedPz = 0, cachedRange = 0;
 	static int cachedW = 0, cachedH = 0;
 	static int frameCounter = 0;
@@ -328,8 +323,16 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 	double cy = (y1 + y2) / 2.0;
 	YsVec2 w1(x1, y1), w2(x2, y2);
 
+	// The cached map is drawn back with fixed-function GL (glBegin). The OpenGL 2.0
+	// renderer keeps a GLSL program bound and sets no fixed-function projection for
+	// 2D, so the cached quad does not show the map there: the map then shows only on
+	// redraw frames and flickers. Use the cache only where fixed-function 2D works.
+	const YSBOOL useCache = FsIsFixedFunction2DAvailable();
+
 	YSBOOL dirty = YSFALSE;
-	if(cacheTexId == 0 || cachedRange != viewRange || mapW != cachedW || mapH != cachedH)
+	if(useCache != YSTRUE)
+		dirty = YSTRUE;
+	else if(cacheTexId == 0 || cachedRange != viewRange || mapW != cachedW || mapH != cachedH)
 		dirty = YSTRUE;
 	else if(frameCounter % 3 == 0 &&
 	        (playerPos.x() != cachedPx || playerPos.z() != cachedPz))
@@ -343,26 +346,8 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 			DrawTerrainRecursive(scn, YsIdentity4x4(),
 				cx, cy, mag, playerPos.x(), playerPos.z(), x1, y1, x2, y2);
 
-		if(cacheTexId == 0)
-		{
-			glGenTextures(1, &cacheTexId);
-			glBindTexture(GL_TEXTURE_2D, cacheTexId);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		}
-		else
-		{
-			glBindTexture(GL_TEXTURE_2D, cacheTexId);
-		}
-		if(mapW != cachedW || mapH != cachedH)
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mapW, mapH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-
-		GLint vp[4];
-		glGetIntegerv(GL_VIEWPORT, vp);
-		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, x1, vp[3] - y2, mapW, mapH);
-		glBindTexture(GL_TEXTURE_2D, 0);
+		if(useCache == YSTRUE)
+			FsCopyWindowRectToTexture(cacheTexId, x1, y1, x2, y2);
 
 		cachedPx = playerPos.x();
 		cachedPz = playerPos.z();
@@ -372,17 +357,7 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 	}
 	else
 	{
-		glEnable(GL_TEXTURE_2D);
-		glBindTexture(GL_TEXTURE_2D, cacheTexId);
-		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-		glBegin(GL_QUADS);
-		glTexCoord2f(0.0f, 1.0f); glVertex2i(x1, y1);
-		glTexCoord2f(1.0f, 1.0f); glVertex2i(x2, y1);
-		glTexCoord2f(1.0f, 0.0f); glVertex2i(x2, y2);
-		glTexCoord2f(0.0f, 0.0f); glVertex2i(x1, y2);
-		glEnd();
-		glBindTexture(GL_TEXTURE_2D, 0);
-		glDisable(GL_TEXTURE_2D);
+		FsDrawTextureInWindowRect(cacheTexId, x1, y1, x2, y2);
 	}
 
 	FsDrawRect(x1, y1, x2, y2, YsCyan(), YSFALSE);

@@ -60,6 +60,24 @@ YSBOOL FsIsShadowMapAvailable(void);
 */
 YSBOOL FsIsPointSpriteAvailable(void);
 
+/*! Returns YSTRUE if 2D drawing uses the fixed-function pipeline (window-coordinate
+    ortho projection, no shader bound), so raw glBegin/glVertex2i calls land on screen.
+    Only the OpenGL 1.1 library returns YSTRUE.
+*/
+YSBOOL FsIsFixedFunction2DAvailable(void);
+
+/*! Copies the window rectangle (x1,y1)-(x2,y2) (2D window coordinates, y down) into
+    texture texId. Makes the texture when texId is 0. The texture is the next power of
+    two in each direction (OpenGL 1.1), with the rectangle in its lower-left corner.
+    Returns YSERR when the renderer cannot do this (all but OpenGL 1.1).
+*/
+YSRESULT FsCopyWindowRectToTexture(unsigned int &texId,int x1,int y1,int x2,int y2);
+
+/*! Draws texture texId, made by FsCopyWindowRectToTexture, over the window rectangle
+    (x1,y1)-(x2,y2). Does nothing where FsCopyWindowRectToTexture returns YSERR.
+*/
+void FsDrawTextureInWindowRect(unsigned int texId,int x1,int y1,int x2,int y2);
+
 void FsClearScreenAndZBuffer(const YsColor &clearColor);
 void FsClearStencilBuffer(void);
 void FsSetPerPixelShading(YSBOOL perPix);
