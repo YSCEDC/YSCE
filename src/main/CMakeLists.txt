@@ -626,3 +626,15 @@ foreach(ONE_TARGET ${TARGET_NAME})
 	add_custom_command(TARGET ${ONE_TARGET} PRE_BUILD 
 		COMMAND "python" "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/runtime_timestamp.py" "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime")
 endforeach(ONE_TARGET)
+# The targets above copy runtime/ (and plugins) into the same folder after linking.
+# Two copies into one folder at the same time can fail ("No such file or directory").
+# Build the targets one after another.
+set(YS_PREV_TARGET "")
+foreach(ONE_TARGET ${TARGET_NAME})
+	if(TARGET ${ONE_TARGET})
+		if(YS_PREV_TARGET)
+			add_dependencies(${ONE_TARGET} ${YS_PREV_TARGET})
+		endif()
+		set(YS_PREV_TARGET ${ONE_TARGET})
+	endif()
+endforeach(ONE_TARGET)

@@ -806,6 +806,27 @@ void FsDrawPoint2Pix(int x,int y,const YsColor &col)
 #endif
 }
 
+// The scaled title picture is kept.  Scaling it again for each frame took most
+// of the menu's time on slow CPUs (HP-UX PA-RISC: about 0.3 s a frame).
+static YsBitmap fsTitleCacheBmp;
+static const unsigned char *fsTitleCacheSrcPix=nullptr;
+static int fsTitleCacheKey[4]={0,0,0,0};  // source width and height, scaled width and height
+static unsigned int fsTitleCacheSum=0;
+
+// A sum of 512 bytes spread over the picture: a new picture loaded into the same buffer changes it.
+static unsigned int FsTitleBmpSum(const YsBitmap &bmp)
+{
+	const unsigned char *pix=bmp.GetRGBABitmapPointer();
+	const size_t nByte=(size_t)bmp.GetWidth()*(size_t)bmp.GetHeight()*4;
+	const size_t step=nByte/512+1;
+	unsigned int sum=0;
+	for(size_t i=0; i<nByte; i+=step)
+	{
+		sum=sum*31+pix[i];
+	}
+	return sum;
+}
+
 void FsDrawTitleBmp(const YsBitmap &bmp,YSBOOL tile)
 {
 	int wid,hei;
@@ -824,30 +845,49 @@ void FsDrawTitleBmp(const YsBitmap &bmp,YSBOOL tile)
 	bmpWid=bmp.GetWidth();
 	bmpHei=bmp.GetHeight();
 
-	YsBitmap scaledBmp;
-	
 	float xScale = (float)wid/(float)bmpWid;
 	float yScale = (float)hei/(float)bmpHei;
 	float scale = (xScale>yScale ? xScale : yScale);
 
-	scaledBmp.ScaleCopy(bmpWid*scale,bmpHei*scale,bmp);
+	const int scaledWid=(int)(bmpWid*scale);
+	const int scaledHei=(int)(bmpHei*scale);
+	if(scaledWid<=0 || scaledHei<=0)
+	{
+		return;
+	}
+
+	const unsigned int sum=FsTitleBmpSum(bmp);
+	if(fsTitleCacheSrcPix!=bmp.GetRGBABitmapPointer() ||
+	   fsTitleCacheKey[0]!=bmpWid || fsTitleCacheKey[1]!=bmpHei ||
+	   fsTitleCacheKey[2]!=scaledWid || fsTitleCacheKey[3]!=scaledHei ||
+	   fsTitleCacheSum!=sum)
+	{
+		fsTitleCacheBmp.ScaleCopy(scaledWid,scaledHei,bmp);
+		fsTitleCacheSrcPix=bmp.GetRGBABitmapPointer();
+		fsTitleCacheKey[0]=bmpWid;
+		fsTitleCacheKey[1]=bmpHei;
+		fsTitleCacheKey[2]=scaledWid;
+		fsTitleCacheKey[3]=scaledHei;
+		fsTitleCacheSum=sum;
+	}
+	const YsBitmap &scaledBmp=fsTitleCacheBmp;
 
 
 	if(tile==YSTRUE)
 	{
-		for(x=0; x<wid; x+=bmpWid*scale)
+		for(x=0; x<wid; x+=scaledWid)
 		{
-			for(y=hei-1; y>0; y-=bmpHei*scale)
+			for(y=hei-1; y>0; y-=scaledHei)
 			{
 				glRasterPos2i(x,y);
-				glDrawPixels(bmpWid*scale,bmpHei*scale,GL_RGBA,GL_UNSIGNED_BYTE,scaledBmp.GetRGBABitmapPointer());
+				glDrawPixels(scaledWid,scaledHei,GL_RGBA,GL_UNSIGNED_BYTE,scaledBmp.GetRGBABitmapPointer());
 			}
 		}
 	}
 	else
 	{
 		glRasterPos2i(0,hei-1);
-		glDrawPixels(bmpWid*scale,bmpHei*scale,GL_RGBA,GL_UNSIGNED_BYTE,scaledBmp.GetRGBABitmapPointer());
+		glDrawPixels(scaledWid,scaledHei,GL_RGBA,GL_UNSIGNED_BYTE,scaledBmp.GetRGBABitmapPointer());
 	}
 
 	glFlush();
